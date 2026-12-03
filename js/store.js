@@ -4,7 +4,7 @@
 window.SAT_CONFIG = { api: '', passHash: '8074fe7e403275736764693025fb8e121f0e330f65b1118d4f81329143369a02' };
 
 window.SAT = (function () {
-  const KEY = 'sat-estate-v10';
+  const KEY = 'sat-estate-v11';
   const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   const SEED = {
@@ -35,6 +35,37 @@ window.SAT = (function () {
       { id: 's6', name: 'Консультация', price: 'по договорённости', note: 'Разберём задачу и бюджет' }
     ],
     objects: [
+{
+ "id": "o29",
+ "title": "Квартира 86 м²",
+ "complex": "ЖК «Park City Forum»",
+ "rooms": 0,
+ "studio": false,
+ "area": 86,
+ "ceil": "",
+ "floor": "2/16",
+ "cls": "",
+ "dev": "",
+ "price": 67000000,
+ "hot": false,
+ "tag": "Новое · с ремонтом и мебелью",
+ "photos": [
+  "img/parkcity-1.jpg",
+  "img/parkcity-2.jpg",
+  "img/parkcity-3.jpg",
+  "img/parkcity-4.jpg",
+  "img/parkcity-5.jpg",
+  "img/parkcity-6.jpg",
+  "img/parkcity-7.jpg",
+  "img/parkcity-8.jpg"
+ ],
+ "video": "",
+ "agent": "",
+ "type": "Квартира",
+ "status": "sale",
+ "district": "",
+ "desc": ""
+},
 {
  "id": "o26",
  "title": "Квартира 88 м²",
@@ -77,9 +108,9 @@ window.SAT = (function () {
  "dev": "Sensata Group",
  "price": 115000000,
  "hot": false,
- "tag": "Новое",
- "photos": [],
- "video": "",
+ "tag": "Новое · видео-обзор",
+ "photos": ["img/manar4-1.jpg", "img/manar4-2.jpg", "img/manar4-3.jpg", "img/manar4-4.jpg", "img/manar4-5.jpg", "img/manar4-6.jpg", "img/manar4-7.jpg", "img/manar4-8.jpg"],
+ "video": "img/video/manar4.mp4",
  "agent": "",
  "type": "Квартира",
  "status": "sale",
@@ -100,8 +131,8 @@ window.SAT = (function () {
  "price": 138000000,
  "hot": false,
  "tag": "Новое · потолки 4,4 м",
- "photos": [],
- "video": "",
+ "photos": ["img/hayat-1.jpg", "img/hayat-2.jpg", "img/hayat-3.jpg", "img/hayat-4.jpg", "img/hayat-5.jpg", "img/hayat-6.jpg"],
+ "video": "img/video/hayat.mp4",
  "agent": "",
  "type": "Квартира",
  "status": "sale",

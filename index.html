@@ -231,14 +231,15 @@
 <div class="mbar"><a class="btn b-ink" href="#lead">Подобрать</a><a class="btn b-wa" id="waBar" target="_blank" rel="noopener">WhatsApp</a></div>
 <div class="modal" id="mObj"><div class="mbox"><button class="mx" aria-label="Закрыть">×</button><div class="mcont" style="display:contents"></div></div></div>
 
-<script src="js/store.js?v=10"></script>
+<script src="js/store.js?v=11"></script>
 <script src="js/site.js?v=10"></script>
 <script>
 const D=SAT.get(),$=s=>document.querySelector(s),esc=SAT.esc;
 $('#waBar').href=SAT.wa(D.settings.wa,'Здравствуйте! Пишу с сайта SAT.');
 $('#waOffice').href=SAT.wa(D.settings.waTraining,'Здравствуйте! Хочу записаться на встречу в офисе SAT.');
 $('#trainBtn').href=SAT.wa(D.settings.waTraining,'Здравствуйте! Хочу записаться на бесплатное обучение риэлторов в SAT.');
-const flats=D.objects.filter(o=>o.type!=='Коммерция'&&o.status!=='sold').sort((a,b)=>(b.photos.length?1:0)-(a.photos.length?1:0)||(b.hot?1:0)-(a.hot?1:0));
+const sc=o=>(o.photos.length?4:0)+(/^Новое/.test(o.tag||'')?2:0)+(o.hot?1:0);
+const flats=D.objects.filter(o=>o.type!=='Коммерция'&&o.status!=='sold').sort((a,b)=>sc(b)-sc(a));
 $('#sObj').textContent=D.objects.filter(o=>o.status!=='sold').length;
 let filt='all',limit=9;
 function draw(){const L=flats.filter(o=>filt==='all'||(filt==='biz'?o.cls==='Бизнес':filt==='com'?/Комфорт/.test(o.cls):filt==='p1'?(o.price>0&&o.price<60e6):filt==='p2'?(o.price>=60e6&&o.price<=100e6):filt==='p3'?o.price>100e6:String(o.rooms)===filt));
