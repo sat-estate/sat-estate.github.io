@@ -1,10 +1,10 @@
 /* SAT Estate — слой данных.
-   Сейчас: ДЕМО-режим, данные хранятся в этом браузере (localStorage).
-   Потом: заполнить SAT_CONFIG.api адресом сервера (Cloudflare Worker) — сайт и CRM начнут брать данные оттуда. */
-window.SAT_CONFIG = { api: '', passHash: '8074fe7e403275736764693025fb8e121f0e330f65b1118d4f81329143369a02' };
+   Данные лежат на сервере (Cloudflare Worker + D1, адрес в SAT_CONFIG.api).
+   В браузере хранится только копия для быстрой загрузки. Если api пустой — демо-режим (всё только в этом браузере). */
+window.SAT_CONFIG = { api: 'https://sat-estate-api.tamerlankajrolla2.workers.dev', passHash: '8074fe7e403275736764693025fb8e121f0e330f65b1118d4f81329143369a02' };
 
 window.SAT = (function () {
-  const KEY = 'sat-estate-v11';
+  const KEY = 'sat-estate-v12';
   const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   const SEED = {
@@ -819,18 +819,88 @@ window.SAT = (function () {
     leads: []
   };
 
-  let db;
+  const API = SAT_CONFIG.api;
+  const COLS = ['settings', 'agents', 'services', 'objects', 'reviews', 'leads'];
+  const db = {};
+  const put = (d) => { for (const k of Object.keys(SEED)) db[k] = k in d ? d[k] : JSON.parse(JSON.stringify(SEED[k])); };
   function load() {
-    try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
-    if (!db || !db.settings) db = JSON.parse(JSON.stringify(SEED));
-    for (const k of Object.keys(SEED)) if (!(k in db)) db[k] = JSON.parse(JSON.stringify(SEED[k]));
+    let c = null;
+    try { c = JSON.parse(localStorage.getItem(KEY)); } catch (e) { c = null; }
+    put(c && c.settings ? c : JSON.parse(JSON.stringify(SEED)));
     return db;
   }
-  function save() {
+  function cache() {
     try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
-    catch (e) { alert('Память браузера заполнена: уменьшите количество фото. В рабочей версии фото будут храниться на сервере.'); return false; }
+    catch (e) { if (!API) alert('Память браузера заполнена: уменьшите количество фото.'); return false; }
+  }
+
+  /* ---- сервер (Cloudflare Worker + D1) ---- */
+  const pw = () => sessionStorage.getItem('sat-pw') || '';
+  let base = null; // снимок того, что уже лежит на сервере
+  function snap() {
+    const m = {};
+    for (const c of COLS) {
+      m[c] = {};
+      if (c === 'settings') m[c].main = '0|' + JSON.stringify(db.settings);
+      else (db[c] || []).forEach((x, i) => { m[c][x.id] = (c === 'leads' ? 0 : i) + '|' + JSON.stringify(x); });
+    }
+    return m;
+  }
+  async function pull(all) {
+    const r = await fetch(API + '/data' + (all ? '?all=1' : ''), { headers: all ? { 'X-Pass': pw() } : {}, cache: 'no-store' });
+    if (r.status === 401) throw new Error('auth');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    if (d.empty) { if (all) base = { settings: {}, agents: {}, services: {}, objects: {}, reviews: {}, leads: {} }; return 'empty'; }
+    if (!all) d.leads = [];
+    put(d); cache();
+    if (all) base = snap();
+    return 'ok';
+  }
+  async function upPhoto(src) {
+    const blob = await (await fetch(src)).blob();
+    const r = await fetch(API + '/photo', { method: 'POST', headers: { 'Content-Type': blob.type || 'image/jpeg', 'X-Pass': pw() }, body: blob });
+    if (!r.ok) throw new Error('Фото не загрузилось (' + r.status + ')');
+    return (await r.json()).url;
+  }
+  async function walk(o) {
+    for (const k in o) {
+      const v = o[k];
+      if (typeof v === 'string' && v.startsWith('data:image')) o[k] = await upPhoto(v);
+      else if (v && typeof v === 'object') await walk(v);
+    }
+  }
+  const hasData = (o) => JSON.stringify(o).includes('"data:image');
+  async function push() {
+    if (!base) throw new Error('Нет связи с сервером');
+    for (const c of ['settings', 'agents', 'services', 'objects', 'reviews']) if (hasData(db[c])) { SAT.onStatus && SAT.onStatus('Загружаю фото…'); await walk(db[c]); }
+    const now = snap(), up = [], del = [];
+    for (const c of COLS) {
+      const a = base[c] || {}, b = now[c];
+      for (const id in b) if (a[id] !== b[id]) up.push({ col: c, id, pos: +b[id].split('|')[0], data: c === 'settings' ? db.settings : db[c].find((x) => x.id === id) });
+      for (const id in a) if (!(id in b)) del.push({ col: c, id });
+    }
+    if (up.length || del.length) {
+      const r = await fetch(API + '/sync', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pass': pw() }, body: JSON.stringify({ up, del }) });
+      if (r.status === 401) throw new Error('auth');
+      if (!r.ok) throw new Error('Сервер ответил ' + r.status);
+    }
+    base = now; cache();
+    return up.length + del.length;
+  }
+  let chain = Promise.resolve();
+  function sync() {
+    chain = chain.then(push).then((n) => { if (n) SAT.onStatus && SAT.onStatus('Сохранено на сервере ✓'); }, (e) => { SAT.onError && SAT.onError(e); });
+    return chain;
+  }
+  function save() {
+    cache();
+    if (API && SAT.crmMode) sync();
+    return true;
   }
   load();
+  const ready = API && !window.SAT_CRM ? Promise.race([pull(false).catch(() => {}), new Promise((r) => setTimeout(r, 4000))]) : Promise.resolve();
+  if (API) addEventListener('online', () => { if (SAT.crmMode && SAT.dirty()) sync(); });
 
   const STEPS = [
     { t: 'Знакомство', d: 'Созваниваемся или встречаемся в офисе: обсуждаем задачу, бюджет, район и сроки.' },
@@ -849,11 +919,17 @@ window.SAT = (function () {
     reviewsOf: (id) => db.reviews.filter((r) => !id || r.agent === id),
     get: () => db,
     save,
-    reset() { db = JSON.parse(JSON.stringify(SEED)); save(); },
+    reset() { put(JSON.parse(JSON.stringify(SEED))); save(); },
     export() { return JSON.stringify(db, null, 1); },
-    import(json) { const d = JSON.parse(json); if (!d.settings) throw new Error('Не тот файл'); db = d; save(); },
+    import(json) { const d = JSON.parse(json); if (!d.settings) throw new Error('Не тот файл'); put(d); save(); },
+    api: API, ready, pull, sync,
+    dirty: () => !!base && JSON.stringify(snap()) !== JSON.stringify(base),
     agent: (id) => db.agents.find((a) => a.id === id),
-    addLead(l) { db.leads.unshift(Object.assign({ id: uid('l'), status: 'new', note: '', follow: '', created: Date.now(), source: 'сайт' }, l)); save(); },
+    addLead(l) {
+      const lead = Object.assign({ id: uid('l'), status: 'new', note: '', follow: '', created: Date.now(), source: 'сайт' }, l);
+      if (API && !SAT.crmMode) { fetch(API + '/lead', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(lead), keepalive: true }).catch(() => {}); return; }
+      db.leads.unshift(lead); save();
+    },
     async checkPass(p) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(p)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('') === SAT_CONFIG.passHash; },
     money: (n) => (Number(n) || 0).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₸',
     mln: (n) => { const m = (Number(n) || 0) / 1e6; return (m % 1 ? m.toFixed(1).replace('.', ',') : m) + ' млн ₸'; },

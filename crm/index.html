@@ -104,13 +104,14 @@ dialog::backdrop{background:rgba(18,23,34,.55)}
 <dialog id="dlg"><form method="dialog" id="dform"><div class="dh"><h3 id="dt"></h3><button class="x" value="cancel" type="button" onclick="dlg.close()">×</button></div><div class="db" id="dbody"></div><div class="df"><span id="dleft"></span><div style="display:flex;gap:8px"><button class="btn ghost" type="button" onclick="dlg.close()">Отмена</button><button class="btn rose" id="dsave" type="submit" value="ok">Сохранить</button></div></div></form></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="../js/store.js?v=11"></script>
+<script>window.SAT_CRM=true</script>
+<script src="../js/store.js?v=12"></script>
 <script>const U=p=>p&&!/^(data:|blob:|https?:|\/)/.test(p)?'../'+p:p;</script>
 <script>
 const $=s=>document.querySelector(s),esc=SAT.esc,D=()=>SAT.get();
 const SL=Object.fromEntries(SAT.STATUS_LEAD),SO=Object.fromEntries(SAT.STATUS_OBJ);
 let tab='leads',lf='open';
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1800);}
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),ms||1800);}
 function save(msg){if(SAT.save())toast(msg||'Сохранено');}
 const opt=(arr,v)=>arr.map(([k,n])=>`<option value="${k}" ${k===v?'selected':''}>${n}</option>`).join('');
 const agentOpts=v=>`<option value="" ${!v?'selected':''}>Все риэлторы (агентство)</option>`+D().agents.map(a=>`<option value="${a.id}" ${a.id===v?'selected':''}>${esc(a.name)}</option>`).join('');
@@ -118,10 +119,31 @@ const today=()=>new Date().toISOString().slice(0,10);
 const fmtD=t=>new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 
 /* ---------- вход ---------- */
-if(sessionStorage.getItem('sat-auth')==='1')start();
-$('#lf').onsubmit=async e=>{e.preventDefault();if(await SAT.checkPass($('#pw').value)){sessionStorage.setItem('sat-auth','1');start();}else{await new Promise(r=>setTimeout(r,600));$('#le').textContent='Неверный пароль. Проверьте раскладку (английские буквы).';}};
-$('#out').onclick=()=>{sessionStorage.removeItem('sat-auth');location.reload();};
-function start(){$('#login').style.display='none';$('#app').style.display='block';render();}
+if(sessionStorage.getItem('sat-auth')==='1'&&(!SAT.api||sessionStorage.getItem('sat-pw')))start();
+$('#lf').onsubmit=async e=>{e.preventDefault();if(await SAT.checkPass($('#pw').value)){sessionStorage.setItem('sat-auth','1');sessionStorage.setItem('sat-pw',$('#pw').value);start();}else{await new Promise(r=>setTimeout(r,600));$('#le').textContent='Неверный пароль. Проверьте раскладку (английские буквы).';}};
+function logout(){sessionStorage.removeItem('sat-auth');sessionStorage.removeItem('sat-pw');location.reload();}
+$('#out').onclick=logout;
+SAT.onStatus=t=>toast(t);
+SAT.onError=e=>{if(e&&e.message==='auth')return logout();toast('⚠ Не сохранилось на сервере: '+(e&&e.message||'нет интернета')+'. Проверьте интернет и сохраните ещё раз.',6000);};
+async function start(){
+ $('#login').style.display='none';$('#app').style.display='block';
+ if(!SAT.api){render();return;}
+ SAT.crmMode=true;
+ $('.demo').textContent='Данные на сервере: изменения сразу видят все сотрудники и сайт. Новые заявки появляются сами.';
+ $('#view').innerHTML='<div class="empty">Загружаю данные…</div>';
+ try{if(await SAT.pull(true)==='empty'){toast('Первый запуск: переношу данные на сервер…',4000);await SAT.sync();}}
+ catch(e){if(e.message==='auth')return logout();toast('⚠ Нет связи с сервером. Показываю последнюю копию.',5000);}
+ render();
+ setInterval(refresh,30000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});
+}
+async function refresh(){
+ const a=document.activeElement;
+ if(document.visibilityState!=='visible'||dlg.open||SAT.dirty()||(a&&a.closest&&a.closest('#view')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;
+ const before=JSON.stringify(SAT.get());
+ try{await SAT.pull(true);}catch(e){if(e.message==='auth')logout();return;}
+ if(JSON.stringify(SAT.get())!==before)render();
+}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));render();};
 function render(){const n=D().leads.filter(l=>l.status==='new').length;$('#nNew').textContent=n||'';$('#nNew').style.display=n?'':'none';({leads,objects,team,services,reviews,settings})[tab]();}
 
@@ -251,12 +273,12 @@ function settings(){
   <div class="f"><label>Адрес офиса</label><input data-k="address" value="${esc(s.address)}"></div>
   <div class="f"><label>Часы работы</label><input data-k="hours" value="${esc(s.hours)}"></div>
   <div class="f"><label>Instagram агентства</label><input data-k="ig" value="${esc(s.ig)}"></div></div></div>
- <div class="card" style="margin-top:12px"><h3 style="margin-bottom:8px">Резервная копия</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="exp">Скачать копию данных</button><label class="btn ghost">Загрузить копию<input type="file" id="imp" accept=".json" hidden></label><button class="btn del" id="rst">Сбросить демо-данные</button></div></div>
+ <div class="card" style="margin-top:12px"><h3 style="margin-bottom:8px">Резервная копия</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="exp">Скачать копию данных</button><label class="btn ghost">Загрузить копию<input type="file" id="imp" accept=".json" hidden></label>${SAT.api?'':'<button class="btn del" id="rst">Сбросить демо-данные</button>'}</div></div>
  <div class="ad" style="margin-top:12px"><b>Хотите похожий сайт для бизнеса?</b><br>Сайт и CRM сделаны в SiteMaker. Звоните или пишите: <a href="https://wa.me/77476128411" target="_blank" rel="noopener">8 747 612 84 11</a></div>`;
  $('#saveSet').onclick=()=>{document.querySelectorAll('#sf input').forEach(i=>s[i.dataset.k]=i.dataset.k.startsWith('wa')?i.value.replace(/\D/g,''):i.value);save();};
  $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([SAT.export()],{type:'application/json'}));a.download='sat-crm-'+today()+'.json';a.click();};
  $('#imp').onchange=async e=>{try{SAT.import(await e.target.files[0].text());toast('Данные загружены');render();}catch(err){toast('Ошибка: '+err.message);}};
- $('#rst').onclick=()=>{if(confirmDel()){SAT.reset();toast('Демо-данные восстановлены');render();}};
+ if($('#rst'))$('#rst').onclick=()=>{if(confirmDel()){SAT.reset();toast('Демо-данные восстановлены');render();}};
 }
 
 /* ---------- окно ---------- */

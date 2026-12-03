@@ -153,9 +153,10 @@
 <div class="mbar"><a class="btn b-ink" id="callBar">Позвонить</a><a class="btn b-wa" id="waBar" target="_blank" rel="noopener">WhatsApp</a></div>
 <div class="modal" id="mObj"><div class="mbox"><button class="mx" aria-label="Закрыть">×</button><div class="mcont" style="display:contents"></div></div></div>
 
-<script src="js/store.js?v=11"></script>
+<script src="js/store.js?v=12"></script>
 <script src="js/site.js?v=10"></script>
 <script>
+SAT.ready.then(()=>{
 const D=SAT.get(),esc=SAT.esc,$=s=>document.querySelector(s);
 const a=SAT.agent(new URLSearchParams(location.search).get('id'))||D.agents[0];
 const parts=a.name.trim().split(/\s+/),first=parts[0],rest=parts.slice(1).join(' ');
@@ -206,6 +207,7 @@ $('#leadForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);SI
 $('#others').innerHTML=D.agents.filter(x=>x.id!==a.id).map(x=>`<a class="oth" href="agent.html?id=${x.id}"><span class="mono">${x.photo?`<img src="${x.photo}" alt="">`:SAT.initials(x.name)}</span><b>${esc(x.name)}</b></a>`).join('')+`<a class="oth" href="./#team"><span class="mono" style="background:var(--gold);color:#fff">→</span><b>Вся команда</b></a>`;
 $('#fName').textContent=a.name;
 SITE.reveal();
+});
 </script>
 </body>
 </html>
