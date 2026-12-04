@@ -837,6 +837,7 @@ window.SAT = (function () {
   /* ---- сервер (Cloudflare Worker + D1) ---- */
   const pw = () => sessionStorage.getItem('sat-pw') || '';
   let base = null; // снимок того, что уже лежит на сервере
+  let ver = 0, busy = false; // ver растёт при каждом сохранении; busy — идёт отправка
   function snap() {
     const m = {};
     for (const c of COLS) {
@@ -847,12 +848,14 @@ window.SAT = (function () {
     return m;
   }
   async function pull(all) {
+    const v0 = ver;
     const r = await fetch(API + '/data' + (all ? '?all=1' : ''), { headers: all ? { 'X-Pass': pw() } : {}, cache: 'no-store' });
     if (r.status === 401) throw new Error('auth');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
     if (d.empty) { if (all) base = { settings: {}, agents: {}, services: {}, objects: {}, reviews: {}, leads: {} }; return 'empty'; }
     if (!all) d.leads = [];
+    if (all && base && (ver !== v0 || busy)) return 'skip'; // пока ждали ответ, что-то поменяли — не затираем
     put(d); cache();
     if (all) base = snap();
     return 'ok';
@@ -873,6 +876,10 @@ window.SAT = (function () {
   const hasData = (o) => JSON.stringify(o).includes('"data:image');
   async function push() {
     if (!base) throw new Error('Нет связи с сервером');
+    busy = true;
+    try { return await pushNow(); } finally { busy = false; }
+  }
+  async function pushNow() {
     for (const c of ['settings', 'agents', 'services', 'objects', 'reviews']) if (hasData(db[c])) { SAT.onStatus && SAT.onStatus('Загружаю фото…'); await walk(db[c]); }
     const now = snap(), up = [], del = [];
     for (const c of COLS) {
@@ -894,6 +901,7 @@ window.SAT = (function () {
     return chain;
   }
   function save() {
+    ver++;
     cache();
     if (API && SAT.crmMode) sync();
     return true;
