@@ -131,8 +131,12 @@ async function start(){
  SAT.crmMode=true;
  $('.demo').textContent='Данные на сервере: изменения сразу видят все сотрудники и сайт. Новые заявки появляются сами.';
  $('#view').innerHTML='<div class="empty">Загружаю данные…</div>';
- try{if(await SAT.pull(true)==='empty'){toast('Первый запуск: переношу данные на сервер…',4000);await SAT.sync();}}
- catch(e){if(e.message==='auth')return logout();toast('⚠ Нет связи с сервером. Показываю последнюю копию.',5000);}
+ let ok=false;
+ for(let i=0;i<8&&!ok;i++){
+  try{if(await SAT.pull(true)==='empty'){toast('Первый запуск: переношу данные на сервер…',4000);await SAT.sync();}ok=true;}
+  catch(e){if(e.message==='auth')return logout();$('#view').innerHTML='<div class="empty">Нет связи с сервером, пробую ещё раз…</div>';await new Promise(r=>setTimeout(r,3000));}
+ }
+ if(!ok){$('#tabs').style.display='none';$('#view').innerHTML='<div class="empty">Нет связи с сервером. Проверьте интернет и <a href="javascript:location.reload()">обновите страницу</a>.</div>';return;}
  render();
  setInterval(refresh,30000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});
