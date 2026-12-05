@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /crm/
+Disallow: /server/
+
+Sitemap: https://sat-estate.com/sitemap.xml
