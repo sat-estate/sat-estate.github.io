@@ -53,6 +53,14 @@
 .price .row b{font:600 26px 'Cormorant Garamond',serif;color:#fff}
 .price .row small{display:block;color:#a59d90;font-size:14px}
 .price .row .p{font-weight:700;color:var(--gold2);text-align:right}
+.excl{position:relative;margin:0 0 34px;padding:34px 36px;border:1px solid var(--gold);border-radius:26px;background:linear-gradient(150deg,rgba(184,146,90,.22),rgba(184,146,90,.04));display:grid;grid-template-columns:1fr auto;gap:26px 40px;align-items:end}
+.excl .tag{display:inline-block;font:700 11px Manrope;letter-spacing:.16em;text-transform:uppercase;color:var(--deep);background:var(--gold2);padding:6px 12px;border-radius:99px;margin-bottom:14px}
+.excl h3{font:600 clamp(26px,2.6vw,36px)/1.15 'Cormorant Garamond',serif;color:#fff;margin:0 0 16px}
+.excl ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.excl li{position:relative;padding-left:26px;color:#e6dccb;font-size:16px}
+.excl li:before{content:"";position:absolute;left:0;top:8px;width:12px;height:12px;border-radius:50%;background:var(--gold)}
+.excl .pr{text-align:right}.excl .pr small{display:block;color:#a59d90;font-size:13px;margin-bottom:4px}.excl .pr b{display:block;font:600 40px/1 'Cormorant Garamond',serif;color:var(--gold2);white-space:nowrap;margin-bottom:16px}
+@media(max-width:760px){.excl{grid-template-columns:1fr;padding:26px 22px}.excl .pr{text-align:left}}
 .pnote{display:flex;gap:18px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:34px;padding:26px 28px;border:1px solid #2d2a24;border-radius:22px;background:linear-gradient(160deg,rgba(184,146,90,.14),transparent)}
 .pnote p{color:#cfc6b8;max-width:620px}
 .rvw{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
@@ -111,6 +119,7 @@
 
 <section class="dark price" id="price"><div class="w">
  <div class="shead"><div><p class="eye">Стоимость</p><h2 class="h2">Сколько стоят <i>мои услуги</i></h2></div><p class="lead" style="max-width:380px">Без скрытых платежей — условия обсуждаем до начала работы.</p></div>
+ <div id="excl"></div>
  <div id="pList"></div>
  <div class="pnote"><p id="pNote"></p><a class="btn b-gold" id="pBtn" target="_blank" rel="noopener">Узнать стоимость для моей задачи</a></div>
 </div></section>
@@ -186,6 +195,8 @@ $('#aboutDist').textContent=(a.district?'Работаю: '+a.district+'. ':'')+'
 
 $('#steps').innerHTML=SAT.steps(a).map((s,i)=>`<div class="st rv"><span class="n">${String(i+1).padStart(2,'0')}</span><h3>${esc(s.t)}</h3><p>${esc(s.d||'')}</p></div>`).join('');
 
+const X=a.exclusive;
+if(X&&X.title){$('#excl').innerHTML=`<div class="excl rv"><div><span class="tag">Эксклюзивно</span><h3>${esc(X.title)}</h3><ul>${(X.items||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div><div class="pr">${X.price?`<small>Стоимость услуги</small><b>${esc(X.price)}</b>`:''}<a class="btn b-gold" target="_blank" rel="noopener" href="${SAT.wa(a.phone,'Здравствуйте, '+first+'! Хочу заказать услугу «'+X.title+'».')}">Заказать</a></div></div>`;}
 $('#pList').innerHTML=SAT.prices(a).map((s,i)=>`<div class="row rv"><span class="n">${String(i+1).padStart(2,'0')}</span><div><b>${esc(s.name)}</b><small>${esc(s.note||'')}</small></div><span class="p">${esc(s.price)}</span></div>`).join('');
 $('#pNote').textContent='Работаем на основании договора: стоимость фиксируется в нём до начала работы.';
 $('#pBtn').href=SAT.wa(a.phone,'Здравствуйте, '+first+'! Сколько будут стоить ваши услуги для моей задачи? ');
