@@ -150,7 +150,7 @@
 <section id="objects"><div class="w">
  <div class="shead"><div><p class="eye">Объекты</p><h2 class="h2">Квартиры, которые <i>мы показали</i></h2><p class="lead">Свежие объекты из наших видео-обзоров. Нажмите на карточку — подробности, видео и запись на показ.</p></div></div>
  <div class="flt" id="flt">
-  <button class="chip on" data-f="all">Все квартиры</button><button class="chip" data-f="2">2-комнатные</button><button class="chip" data-f="3">3-комнатные</button><button class="chip" data-f="4">4-комнатные</button><button class="chip" data-f="biz">Бизнес-класс</button><button class="chip" data-f="com">Комфорт</button><button class="chip" data-f="p1">до 60 млн</button><button class="chip" data-f="p2">60–100 млн</button><button class="chip" data-f="p3">от 100 млн</button>
+  <button class="chip on" data-f="all">Все квартиры</button><button class="chip" data-f="2">2-комнатные</button><button class="chip" data-f="3">3-комнатные</button><button class="chip" data-f="4">4-комнатные</button><button class="chip" data-f="biz">Бизнес-класс</button><button class="chip" data-f="com">Комфорт</button><button class="chip" data-f="std">Стандарт</button><button class="chip" data-f="p1">до 60 млн</button><button class="chip" data-f="p2">60–100 млн</button><button class="chip" data-f="p3">от 100 млн</button>
  </div>
  <div class="grid" id="grid"></div>
  <div class="more"><button class="btn b-line" id="moreBtn">Показать ещё</button></div>
@@ -244,7 +244,7 @@ const sc=o=>(o.photos.length?4:0)+(/^Новое/.test(o.tag||'')?2:0)+(o.hot?1:0
 const flats=D.objects.filter(o=>o.type!=='Коммерция'&&o.status!=='sold').sort((a,b)=>sc(b)-sc(a));
 $('#sObj').textContent=D.objects.filter(o=>o.status!=='sold').length;
 let filt='all',limit=9;
-function draw(){const L=flats.filter(o=>filt==='all'||(filt==='biz'?o.cls==='Бизнес':filt==='com'?/Комфорт/.test(o.cls):filt==='p1'?(o.price>0&&o.price<60e6):filt==='p2'?(o.price>=60e6&&o.price<=100e6):filt==='p3'?o.price>100e6:String(o.rooms)===filt));
+function draw(){const L=flats.filter(o=>filt==='all'||(filt==='biz'?o.cls==='Бизнес':filt==='com'?/Комфорт/.test(o.cls):filt==='std'?o.cls==='Стандарт':filt==='p1'?(o.price>0&&o.price<60e6):filt==='p2'?(o.price>=60e6&&o.price<=100e6):filt==='p3'?o.price>100e6:String(o.rooms)===filt));
  $('#grid').innerHTML=L.slice(0,limit).map(SITE.card).join('')||'<p class="lead">Под этот фильтр сейчас нет объектов — оставьте заявку, подберём.</p>';
  $('#moreBtn').style.display=L.length>limit?'':'none';SITE.reveal($('#grid'));}
 $('#flt').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;document.querySelectorAll('#flt .chip').forEach(x=>x.classList.toggle('on',x===b));filt=b.dataset.f;limit=9;draw();};

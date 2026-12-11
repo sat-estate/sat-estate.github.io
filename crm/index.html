@@ -191,7 +191,7 @@ function objForm(o){
   <div class="f"><label>Площадь, м²</label><input name="area" type="number" step="0.1" value="${o.area}"></div>
   <div class="f"><label>Этаж</label><input name="floor" value="${esc(o.floor)}" placeholder="5/12"></div>
   <div class="f"><label>ЖК / адрес</label><input name="complex" value="${esc(o.complex)}" placeholder="ЖК «Qasteev»" required></div>
-  <div class="f"><label>Класс</label><select name="cls">${['Бизнес','Комфорт+','Комфорт','Премиум','Коммерция'].map(t=>`<option ${t===o.cls?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="f"><label>Класс</label><select name="cls">${['Бизнес','Комфорт+','Комфорт','Стандарт','Премиум','Коммерция'].map(t=>`<option ${t===o.cls?'selected':''}>${t}</option>`).join('')}</select></div>
   <div class="f"><label>Застройщик</label><input name="dev" value="${esc(o.dev||'')}" placeholder="BI Group"></div>
   <div class="f"><label>Потолки</label><input name="ceil" value="${esc(o.ceil||'')}" placeholder="3 м"></div>
   <div class="f"><label>Цена 0 = «по запросу»</label><label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="studio" ${o.studio?'checked':''} style="width:auto"> Студийная планировка</label></div>
