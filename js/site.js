@@ -25,11 +25,12 @@
     const o = D.objects.find((x) => x.id === id); if (!o) return;
     const pa = window.SAT_PAGE_AGENT ? SAT.agent(window.SAT_PAGE_AGENT) : null;
     const a = SAT.agent(o.agent) || pa || { id: '', name: 'SAT — Центр недвижимости', role: 'Покажет любой риэлтор агентства', phone: D.settings.wa, logo: true };
-    const phone = o.phone || a.phone || D.settings.wa;
+    const viaOffice = !!a.id && !SAT.isOwner(a);
+    const phone = viaOffice ? SAT.office() : (o.phone || a.phone || D.settings.wa);
     const pics = o.photos && o.photos.length ? o.photos.map((p) => `<img src="${p}" alt="">`) : [typo(o)];
     const lv = /\.mp4$/i.test(o.video || ''); const vi = Math.min(1, pics.length);
     if (lv) pics.splice(vi, 0, `<video src="${o.video}" controls playsinline preload="none" poster="${o.video.replace(/\.mp4$/i, '.jpg')}"></video>`);
-    const ask = `Здравствуйте! Интересует ${o.title}, ${o.complex}${o.area ? ', ' + o.area + ' м²' : ''}${o.floor ? ', этаж ' + o.floor : ''}. ${o.price ? 'Хочу посмотреть.' : 'Подскажите цену?'}`;
+    const ask = `Здравствуйте! Интересует ${o.title}, ${o.complex}${o.area ? ', ' + o.area + ' м²' : ''}${o.floor ? ', этаж ' + o.floor : ''}. ${o.price ? 'Хочу посмотреть.' : 'Подскажите цену?'}${viaOffice ? ' Риэлтор: ' + a.name + '.' : ''}`;
     $('#mObj .mcont').innerHTML = `<div class="gal"><div class="track">${pics.join('')}</div>${pics.length > 1 ? `<div class="dots">${pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</div>
       <div class="mbody">
         <span class="cx">${esc(o.complex)}</span>
@@ -59,8 +60,8 @@
     const to = l.to; delete l.to;
     SAT.addLead(l);
     const a = SAT.agent(l.agent) || D.agents[0];
-    const t = `Здравствуйте! Заявка с сайта SAT.\nИмя: ${l.name}\nТелефон: ${l.phone}\n${l.need || ''}`;
-    window.open(SAT.wa(to || a.phone || D.settings.wa, t), '_blank', 'noopener');
+    const t = `Здравствуйте! Заявка с сайта SAT.\nИмя: ${l.name}\nТелефон: ${l.phone}\n${l.need || ''}${l.agent && a && !SAT.isOwner(a) ? '\nРиэлтор: ' + a.name : ''}`;
+    window.open(SAT.wa(to || SAT.contact(a) || D.settings.wa, t), '_blank', 'noopener');
   }
 
   function reveal(root = document) {

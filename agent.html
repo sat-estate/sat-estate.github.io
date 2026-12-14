@@ -162,16 +162,16 @@
 <div class="mbar"><a class="btn b-ink" id="callBar">Позвонить</a><a class="btn b-wa" id="waBar" target="_blank" rel="noopener">WhatsApp</a></div>
 <div class="modal" id="mObj"><div class="mbox"><button class="mx" aria-label="Закрыть">×</button><div class="mcont" style="display:contents"></div></div></div>
 
-<script src="js/store.js?v=13"></script>
-<script src="js/site.js?v=10"></script>
+<script src="js/store.js?v=14"></script>
+<script src="js/site.js?v=11"></script>
 <script>
 SAT.ready.then(()=>{
 const D=SAT.get(),esc=SAT.esc,$=s=>document.querySelector(s);
 const a=SAT.agent(new URLSearchParams(location.search).get('id'))||D.agents[0];
 const parts=a.name.trim().split(/\s+/),first=parts[0],rest=parts.slice(1).join(' ');
-const ph=String(a.phone).replace(/\D/g,''),tel='+'+ph.replace(/^(\d)(\d{3})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5');
+const own=SAT.isOwner(a),ph=SAT.contact(a),tel='+'+ph.replace(/^(\d)(\d{3})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5');
 const mono=a.photo?`<img src="${a.photo}" alt="${esc(a.name)}">`:SAT.initials(a.name);
-const hello=SAT.wa(a.phone,'Здравствуйте, '+first+'! Пишу с вашего сайта.');
+const hello=SAT.wa(ph,own?'Здравствуйте, '+first+'! Пишу с вашего сайта.':'Здравствуйте! Пишу со страницы риэлтора '+a.name+' на сайте SAT.');
 window.SAT_PAGE_AGENT=a.id;
 const objs=D.objects.filter(o=>(o.agent===a.id||!o.agent)&&o.status!=='sold').sort((x,y)=>(y.photos.length?1:0)-(x.photos.length?1:0));
 const cover=a.photo||a.cover||(objs.find(o=>o.photos.length)||{photos:['img/headliner-1.jpg']}).photos[0];
@@ -196,10 +196,10 @@ $('#aboutDist').textContent=(a.district?'Работаю: '+a.district+'. ':'')+'
 $('#steps').innerHTML=SAT.steps(a).map((s,i)=>`<div class="st rv"><span class="n">${String(i+1).padStart(2,'0')}</span><h3>${esc(s.t)}</h3><p>${esc(s.d||'')}</p></div>`).join('');
 
 const X=a.exclusive;
-if(X&&X.title){$('#excl').innerHTML=`<div class="excl rv"><div><span class="tag">Эксклюзивно</span><h3>${esc(X.title)}</h3><ul>${(X.items||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div><div class="pr">${X.price?`<small>Стоимость услуги</small><b>${esc(X.price)}</b>`:''}<a class="btn b-gold" target="_blank" rel="noopener" href="${SAT.wa(a.phone,'Здравствуйте, '+first+'! Хочу заказать услугу «'+X.title+'».')}">Заказать</a></div></div>`;}
+if(X&&X.title){$('#excl').innerHTML=`<div class="excl rv"><div><span class="tag">Эксклюзивно</span><h3>${esc(X.title)}</h3><ul>${(X.items||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div><div class="pr">${X.price?`<small>Стоимость услуги</small><b>${esc(X.price)}</b>`:''}<a class="btn b-gold" target="_blank" rel="noopener" href="${SAT.wa(ph,(own?'Здравствуйте, '+first+'! ':'Здравствуйте! Риэлтор '+a.name+'. ')+'Хочу заказать услугу «'+X.title+'».')}">Заказать</a></div></div>`;}
 $('#pList').innerHTML=SAT.prices(a).map((s,i)=>`<div class="row rv"><span class="n">${String(i+1).padStart(2,'0')}</span><div><b>${esc(s.name)}</b><small>${esc(s.note||'')}</small></div><span class="p">${esc(s.price)}</span></div>`).join('');
 $('#pNote').textContent='Работаем на основании договора: стоимость фиксируется в нём до начала работы.';
-$('#pBtn').href=SAT.wa(a.phone,'Здравствуйте, '+first+'! Сколько будут стоить ваши услуги для моей задачи? ');
+$('#pBtn').href=SAT.wa(ph,own?'Здравствуйте, '+first+'! Сколько будут стоить ваши услуги для моей задачи? ':'Здравствуйте! Пишу со страницы риэлтора '+a.name+'. Сколько будут стоить услуги для моей задачи? ');
 
 const R=SAT.reviewsOf(a.id);
 $('#rvT').innerHTML='Что говорят <i>клиенты</i>';

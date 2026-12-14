@@ -931,6 +931,10 @@ window.SAT = (function () {
     api: API, ready, pull, sync,
     dirty: () => !!base && JSON.stringify(snap()) !== JSON.stringify(base),
     agent: (id) => db.agents.find((a) => a.id === id),
+    /* Кнопки связи: у Алтынай — её номер, у остальных риэлторов — основной номер SAT */
+    office: () => String((db.settings && (db.settings.office || db.settings.waTraining)) || '77026175965').replace(/\D/g, ''),
+    isOwner: (a) => !!a && (a.id === 'a1' || /алтынай/i.test(a.name || '')),
+    contact(a) { return this.isOwner(a) ? String(a.phone || '').replace(/\D/g, '') : this.office(); },
     addLead(l) {
       const lead = Object.assign({ id: uid('l'), status: 'new', note: '', follow: '', created: Date.now(), source: 'сайт' }, l);
       if (API && !SAT.crmMode) { fetch(API + '/lead', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(lead), keepalive: true }).catch(() => {}); return; }
