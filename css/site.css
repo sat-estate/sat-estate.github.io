@@ -116,3 +116,12 @@ footer .bottom{grid-column:1/-1;border-top:1px solid #2d2a24;padding-top:22px;di
  .mbar{display:flex;gap:8px;position:fixed;left:12px;right:12px;bottom:12px;z-index:50}
  .mbar .btn{flex:1;padding:15px 12px}
 }
+/* окно перед WhatsApp */
+.waq{position:fixed;inset:0;background:rgba(15,13,10,.6);z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.waq-b{position:relative;width:100%;max-width:400px;background:var(--paper);color:var(--ink);border-radius:22px;padding:26px 22px 20px;display:grid;gap:12px}
+.waq-b h3{font-size:21px;margin:0;padding-right:44px}.waq-b p{margin:0;font-size:14px;color:var(--mut)}.waq-b .waq-a b{color:var(--ink)}
+.waq-b label{display:grid;gap:5px;font-size:13px;color:var(--mut)}
+.waq-b input{font:16px Manrope,sans-serif;width:100%;box-sizing:border-box;padding:13px 15px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.waq-b .waq-e{color:#c0392b}.waq-b .waq-e[hidden]{display:none}.waq-b .btn{justify-content:center;width:100%}
+.waq-x{position:absolute;right:12px;top:12px;width:44px;height:44px;border:0;border-radius:50%;background:none;color:inherit;font-size:26px;cursor:pointer}
+.waq-s{text-align:center;font-size:14px;padding:10px;color:var(--mut);text-decoration:underline}
